@@ -140,7 +140,9 @@ What's different from the Midnight Network Adapter guide:
 - **No DUST or NIGHT needed in the wallet** — dStorage Pro balances and signs the on-chain
   reference transaction, covering the chain fee, so you can skip the Preprod faucet entirely.
 - **Each `store()` records a chain payment on your dStorage Pro account**, so you can see it in
-  the portal dashboard.
+  the portal dashboard. Once storage is paid through dStorage Pro too (`managedPayment` on the
+  storage adapter, as in [Going to Mainnet](#going-to-mainnet)), that chain payment carries no
+  service fee — see [How many service fees does a `store()` pay?](/faq/managed-payments#how-many-service-fees-does-a-store-pay).
 - **Storage is unchanged** — uploads still land in your local arlocal instance via
   `ArweaveLocalStorageAdapter`.
 

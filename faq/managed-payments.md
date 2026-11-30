@@ -98,6 +98,16 @@ Or add them to a `.env` file in your project root (loaded via `dotenv` or equiva
 
 DUST chain fees are sponsored by the managed service too — not just Arweave storage. When `MidnightChainAdapter` is configured with `managedPayment`, the SDK wraps the wallet's transaction-balancing step so the signing server balances *and* signs the transaction on the wallet's behalf. The local wallet only needs to expose its public keys (for the ZK circuit) — it never needs to hold DUST. This is automatic: no configuration beyond `managedPayment` on `MidnightChainAdapter` is needed. See the [Managed Payments on Midnight](/guide/managed-payments-midnight) guide for a walkthrough.
 
+### How many service fees does a `store()` pay?
+
+One. When both the storage adapter and `MidnightChainAdapter` use `managedPayment` with the same dStorage Pro account, each `store()` and `update()` pays the service fee only once. The SDK links the Midnight payment to the upload's storage payment, so dStorage Pro charges the chain transaction its DUST network cost only. This is automatic — no configuration is needed — and the Transaction History shows that Midnight transaction with a zero service fee.
+
+- The chain write must happen within 3 minutes of the storage payment, on the same account. Each storage payment waives the fee of one Midnight payment.
+- The waiver never fails an upload: if dStorage Pro doesn't accept the link (for example after a long delay), the SDK sends the Midnight payment again without it and that payment pays the normal service fee.
+- `registerReference()` and `retryUpdate()` after a `StorePartialError` write the reference without a fresh storage payment, so their Midnight payment pays the full service fee.
+
+Calling `POST /api/service/sign-tx` directly instead of through the SDK? Send `linkedTxId` — the `txId` returned by the storage request (`arweave` or `arweave_bundler`) — on the `midnight` request. The response then includes `feeWaived: true`. A link that can't be used is answered with `HTTP 400 INVALID_LINKED_TX` (unknown, another account's, or older than 3 minutes) or `HTTP 409 LINKED_TX_ALREADY_USED`; resend without `linkedTxId` to pay the normal fee.
+
 ### Which Midnight networks does dStorage Pro sign on?
 
 **Mainnet and Preprod.** Set `network` on `MidnightChainAdapter` to `"mainnet"` or `"preprod"` — it must match the network your wallet is connected to — and the SDK sends it to dStorage Pro with each request. Use Preprod while you build and test, and Mainnet for production.
